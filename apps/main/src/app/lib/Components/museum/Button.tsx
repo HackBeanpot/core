@@ -6,11 +6,14 @@ export type ButtonSize = "md" | "sm" | "icon";
 
 const variantStyles: Record<ButtonVariant, string> = {
   // Figma "Primary Button" (5346:6033): full-strength gold stroke
-  gold: "border-[#ffda82] bg-gradient-to-t from-[#e9ac1d] to-[#ffd268] text-[#512309] shadow-[0px_0px_10px_0px_rgba(0,0,0,0.1),inset_0px_0px_20px_0px_rgba(255,255,255,0.1)]",
+  // Literal gradient over a solid fallback color: Tailwind's from-/to-
+  // utilities build the gradient through a chain of CSS variables, and some
+  // browsers drop it, which left the button transparent.
+  gold: "border-[#ffda82] bg-[#f2bf43] bg-[linear-gradient(to_top,#e9ac1d,#ffd268)] text-[#512309] shadow-[0px_0px_10px_0px_rgba(0,0,0,0.1),inset_0px_0px_20px_0px_rgba(255,255,255,0.1)]",
   // Figma "Secondary Button" (5346:6034): the same stroke at 10% opacity,
   // so it reads as no outline
   ghost:
-    "border-[rgba(255,218,130,0.1)] bg-gradient-to-t from-[rgba(233,172,29,0.2)] to-[rgba(255,210,104,0.2)] text-white backdrop-blur-[4px] shadow-[0px_0px_20px_0px_rgba(0,0,0,0.1),inset_0px_0px_20px_0px_rgba(255,255,255,0.1)]",
+    "border-[rgba(255,218,130,0.1)] bg-[linear-gradient(to_top,rgba(233,172,29,0.2),rgba(255,210,104,0.2))] text-white backdrop-blur-[4px] shadow-[0px_0px_20px_0px_rgba(0,0,0,0.1),inset_0px_0px_20px_0px_rgba(255,255,255,0.1)]",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
