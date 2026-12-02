@@ -62,7 +62,7 @@ export const team: TeamMember[] = [
   member("tech", "Mehana Nagarur", "Tech"),
   member("tech", "Michael Zhang", "Tech"),
   member("tech", "Phaedra Sanon", "Tech"),
-  member("tech", "Shreeya A.", "Tech"),
+  member("tech", "Shreeya Adhikari", "Tech"),
   member("tech", "Yurika Kan", "Tech"),
 
   member("sponsorship", "Jolin Yang", "Sponsorship Lead"),
