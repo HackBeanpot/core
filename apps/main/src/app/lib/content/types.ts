@@ -93,10 +93,12 @@ export type TeamMember = {
 
 export type FaqCategory = "general" | "application" | "logistics";
 
+export type FaqAnswerSegment = string | { text: string; href: string };
+
 export type FaqItem = {
   category: FaqCategory;
   question: string;
-  answer: string;
+  answer: FaqAnswerSegment[];
 };
 
 export type Labeled<Id extends string> = {
@@ -121,6 +123,11 @@ export type Site = {
   sponsorUsHref: string;
   /** The hero's MLH trust badge links here (MLH's badge rules). */
   mlhBadgeUrl: string;
+  /** The badge art, hotlinked from MLH as their embed code does. */
+  mlhBadgeSrc: string;
+  mlhBadgeAlt: string;
+  /** Venue address, shown on the hero's sponsor plaque. */
+  venueAddress: string;
   contactEmail: string;
   socials: SocialLink[];
 };

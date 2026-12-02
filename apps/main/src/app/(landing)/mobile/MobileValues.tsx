@@ -17,7 +17,11 @@ export function MobileValues() {
   return (
     // The section fills the screen's width; the 402-wide Figma frame is
     // centered inside it.
-    <section className="relative w-full" style={{ background: BACKGROUND }}>
+    <section
+      data-sm-scene="values"
+      className="scroll-mt-20 relative w-full"
+      style={{ background: BACKGROUND }}
+    >
       <div className="relative mx-auto aspect-[402/1244] w-full max-w-[402px] overflow-hidden">
         <div className="absolute top-[98px] left-0 z-20 w-full">
           <Typography variant="sectionTitle" as="h2">
@@ -38,7 +42,7 @@ export function MobileValues() {
           }}
         />
 
-        <div className="absolute top-[270px] left-0 z-20 w-full px-6 text-center">
+        <div className="absolute top-[270px] left-0 z-20 w-full px-5 text-center">
           <Typography variant="cardTitle" as="h3">
             {values[0].title}
           </Typography>
@@ -63,7 +67,7 @@ export function MobileValues() {
           }}
         />
 
-        <div className="absolute top-[590px] left-0 z-20 w-full px-6 text-center">
+        <div className="absolute top-[590px] left-0 z-20 w-full px-5 text-center">
           <Typography variant="cardTitle" as="h3">
             {values[1].title}
           </Typography>
@@ -88,7 +92,7 @@ export function MobileValues() {
           }}
         />
 
-        <div className="absolute top-[882px] left-0 z-20 w-full px-6 text-center">
+        <div className="absolute top-[882px] left-0 z-20 w-full px-5 text-center">
           <Typography variant="cardTitle" as="h3">
             {values[2].title}
           </Typography>

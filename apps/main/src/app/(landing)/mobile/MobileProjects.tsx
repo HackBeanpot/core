@@ -45,10 +45,12 @@ export function MobileProjects({
   useSwipe(swipeRef, { onLeft: next, onRight: prev });
 
   return (
-    // No `id="projects"`: the LG/MD SceneFrame owns that anchor and both are in the DOM.
+    // `data-sm-scene`, not `id="projects"`: the LG/MD SceneFrame owns that id and both
+    // are in the DOM. Header links and `/#projects` find this via `fallbackScrollToScene`.
     <section
+      data-sm-scene="projects"
       aria-labelledby="projects-title-sm"
-      className="relative overflow-hidden bg-[#5a4c86]"
+      className="scroll-mt-20 relative overflow-hidden bg-[#5a4c86]"
     >
       <Image
         src={background.src}
@@ -58,7 +60,7 @@ export function MobileProjects({
         className="pointer-events-none select-none object-cover object-right-bottom"
       />
 
-      <div className="relative mx-auto flex w-[min(358px,calc(100%-44px))] flex-col pb-[182px] pt-[20px]">
+      <div className="relative mx-auto flex w-[min(358px,calc(100%-44px))] flex-col pb-[182px] pt-[98px]">
         <Typography variant="sectionTitle" as="h2">
           <span id="projects-title-sm">{projectsSection.title}</span>
         </Typography>
