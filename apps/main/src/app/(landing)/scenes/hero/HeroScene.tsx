@@ -277,9 +277,7 @@ export function HeroScene() {
                           <span className="plaque__dot plaque__dot--bl" />
                           <span className="plaque__dot plaque__dot--br" />
                           <p className="lockup">
-                            <span className="lockup__text">
-                              Hosted by
-                            </span>
+                            <span className="lockup__text">Hosted by</span>
                             <span className="lockup__logos">
                               <Image
                                 className="lockup__klaviyo"
