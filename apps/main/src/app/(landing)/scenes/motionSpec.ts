@@ -28,7 +28,7 @@ import { SCENE_IDS, type SceneId, type SceneSpec } from "./types";
  * pushes into the museum, title and MLH badge appear, spotlights sweep in.
  */
 export const HERO: SceneSpec = {
-  scrollLength: 500,
+  scrollLength: 375,
   exitColor: "#0b0b22",
   pinned: true,
 };

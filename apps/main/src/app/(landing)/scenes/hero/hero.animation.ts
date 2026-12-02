@@ -93,6 +93,7 @@ const U_CROP = (Math.log(DOOR_CROP.scale) - LOG_START) / (LOG_END - LOG_START);
 const T_START = 0.01;
 const T_END = 10.4;
 const T_CROP = (8.15 - T_START) / (T_END - T_START);
+const PACE_START_SLOPE = 0.35;
 const PACE_MID_SLOPE = 0.75;
 const PACE_END_SLOPE = 4.5;
 const FOCUS_FRAME = {
@@ -104,13 +105,17 @@ const PLUNGE_FOCUS_START = {
   y: (491 - DOOR_CROP.y) / DOOR_CROP.scale,
 };
 
-/** C1 Hermite pacing: (0,0,slope 0) -> (T_CROP, U_CROP, slope M) -> (1,1). */
+/** C1 Hermite pacing: (0,0,slope S) -> (T_CROP, U_CROP, slope M) -> (1,1). */
 const pace = (t: number) => {
   if (t <= T_CROP) {
     const h = t / T_CROP;
     const h2 = h * h;
     const h3 = h2 * h;
-    return (h3 - h2) * T_CROP * PACE_MID_SLOPE + (-2 * h3 + 3 * h2) * U_CROP;
+    return (
+      (h3 - 2 * h2 + h) * T_CROP * PACE_START_SLOPE +
+      (h3 - h2) * T_CROP * PACE_MID_SLOPE +
+      (-2 * h3 + 3 * h2) * U_CROP
+    );
   }
   const span = 1 - T_CROP;
   const h = (t - T_CROP) / span;
