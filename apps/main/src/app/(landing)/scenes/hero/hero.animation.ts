@@ -150,7 +150,7 @@ export function scrollCamera(T: number): Frame {
 const T_AT = (p: number) => p * T_END;
 const CAMERA_SAMPLES = 160;
 /** Build progress where the zoom layer is rebuilt: the door crop and camera ~1x. */
-const REBUILD_AT = [8.15 / T_END, 0.4];
+const REBUILD_AT = [8.15 / T_END, 0.25];
 
 /** Recreate an element's compositor layer at its current scale. */
 function rebuildLayer(el: HTMLElement | null) {
