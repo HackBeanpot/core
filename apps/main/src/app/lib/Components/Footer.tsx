@@ -7,7 +7,6 @@ import isValidEmail from "@repo/util/functions/isValidEmail";
 import { site } from "../content/site";
 import type { SocialPlatform } from "../content/types";
 import { useLenis } from "../scroll/SmoothScroll";
-import ExternalLink from "./ExternalLink";
 import { Button } from "./museum";
 
 const socialUrl = (platform: SocialPlatform) =>
@@ -21,32 +20,27 @@ const statusMessages: Partial<Record<MailingStatus, string>> = {
   invalid: "Please enter a valid email address.",
 };
 
-// Instagram and LinkedIn are exported from Figma as whole buttons with the
-// shadow baked in (86px SVG around a 46px button), so they're offset by the
-// shadow. TikTok is a plain icon inside a ghost Button.
-const BakedSocialButton = ({
-  href,
-  label,
-  src,
-}: {
-  href: string;
+const socialButtons: {
+  platform: SocialPlatform;
   label: string;
-  src: string;
-}) => (
-  <ExternalLink
-    href={href}
-    aria-label={label}
-    className="relative block size-[46px] shrink-0 rounded-xl transition-[filter] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-  >
-    <Image
-      src={src}
-      alt=""
-      width={86}
-      height={86}
-      className="absolute inset-[-43.48%] block max-w-none"
-    />
-  </ExternalLink>
-);
+  icon: string;
+}[] = [
+  {
+    platform: "instagram",
+    label: "Instagram",
+    icon: "/footer/instagram-icon-white.svg",
+  },
+  {
+    platform: "linkedin",
+    label: "LinkedIn",
+    icon: "/footer/linkedin-icon-white.svg",
+  },
+  {
+    platform: "tiktok",
+    label: "TikTok",
+    icon: "/footer/tiktok-icon-white.svg",
+  },
+];
 
 const MailingListForm = () => {
   const [email, setEmail] = useState("");
@@ -175,30 +169,18 @@ const Footer = () => {
               Back to top
             </Button>
             <div className="flex items-center gap-2">
-              <BakedSocialButton
-                href={socialUrl("instagram")}
-                label="HackBeanpot on Instagram"
-                src="/footer/instagram-ghost.svg"
-              />
-              <BakedSocialButton
-                href={socialUrl("linkedin")}
-                label="HackBeanpot on LinkedIn"
-                src="/footer/linkedin-ghost.svg"
-              />
-              <Button
-                variant="ghost"
-                size="icon"
-                href={socialUrl("tiktok")}
-                external
-                aria-label="HackBeanpot on TikTok"
-              >
-                <Image
-                  src="/footer/tiktok-icon-white.svg"
-                  alt=""
-                  width={20}
-                  height={20}
-                />
-              </Button>
+              {socialButtons.map(({ platform, label, icon }) => (
+                <Button
+                  key={platform}
+                  variant="ghost"
+                  size="icon"
+                  href={socialUrl(platform)}
+                  external
+                  aria-label={`HackBeanpot on ${label}`}
+                >
+                  <Image src={icon} alt="" width={20} height={20} />
+                </Button>
+              ))}
             </div>
           </div>
           <p
