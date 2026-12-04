@@ -8,7 +8,7 @@ export const site: Site = {
   // (last year's was https://apply.hackbeanpot.com/).
   applicationUrl: null,
   applicationsClosedMessage:
-    "Applications for HackBeanpot 2027 aren't open yet! Follow us on Instagram @hackbeanpot for updates.",
+    "Applications for HackBeanpot 2027 will open on December 7th at 6pm EST. Follow us on Instagram @hackbeanpot for updates.",
   // TODO(content): 2027 sponsorship packet URL
   sponsorshipPacketUrl: SPONSORSHIP_PACKET_URL,
   // The landing Sponsors section (swap for the packet URL if the directors prefer).

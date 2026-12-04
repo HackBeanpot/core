@@ -72,7 +72,7 @@ export const faq: FaqItem[] = [
     category: "application",
     question: "How do I apply to the hackathon?",
     answer: [
-      "Applications for HackBeanpot 2027 are not yet available, but you can find it ",
+      "Applications for HackBeanpot 2027 will open on December 7th at 6pm, and will close on January 10th at 11:59 PM EST, you can find it here once it is released. ",
       { text: "here", href: APPLICATION_URL },
       " once it is released. You can also follow us on ",
       { text: "LinkedIn", href: socialUrl("linkedin") },
