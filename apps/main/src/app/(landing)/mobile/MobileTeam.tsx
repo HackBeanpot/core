@@ -31,17 +31,25 @@ const ORDER: Department[] = [
 const FRAME_HEIGHT = 160;
 const FRAME_SCALE = FRAME_HEIGHT / 220;
 
+/** Horizontal step from one card to the next. */
+const CARD_ADVANCE = 182;
+/** Minimum space between two frames' edges in the row. */
+const FRAME_GAP = 24;
+
 const labelOf = (id: Department) => departments.find((d) => d.id === id)!.label;
 
 function MemberCard({ member }: { member: TeamMember }) {
   const width = FRAME_WIDTH[member.frame] * FRAME_SCALE;
   return (
     // Cards are 194 wide in Figma and overlap by 12, so each one advances 182.
+    // Wider frames (sponsorship's wood, ~230) get a slot of their own plus a
+    // gap, so neighbors don't overlap into one long frame.
     <li
       className={clsx(
         galleryItemClassName,
-        "flex w-[182px] flex-col items-center gap-3 text-center",
+        "flex flex-col items-center gap-3 text-center",
       )}
+      style={{ width: Math.max(CARD_ADVANCE, width + FRAME_GAP) }}
     >
       <PictureFrame
         variant={member.frame}
