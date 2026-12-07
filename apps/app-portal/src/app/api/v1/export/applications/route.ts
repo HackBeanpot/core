@@ -41,7 +41,9 @@ export async function GET(req: NextRequest) {
   if (url.searchParams.get("format") === "json") {
     const rows: string[][] = [];
     for await (const doc of cursor) {
-      rows.push(columns.map((c) => c.value(doc)));
+      // A doc can be missing fields its type promises (e.g. no rsvpStatus yet), so
+      // value() can return undefined, which JSON turns into null. Send strings only.
+      rows.push(columns.map((c) => String(c.value(doc) ?? "")));
     }
     return NextResponse.json({ headers: columns.map((c) => c.header), rows });
   }

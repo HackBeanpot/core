@@ -70,23 +70,35 @@ export function ExportButtons() {
     const data = fetch(
       `/api/v1/export/applications${exportQuery(searchParams, "json")}`,
     ).then(async (res) => {
-      if (!res.ok) throw new Error("Request failed");
-      return (await res.json()) as ExportData;
+      if (!res.ok) throw new Error(`Export request failed (${res.status})`);
+      const json = (await res.json()) as ExportData;
+      // Defensive: never let a null/number cell crash the HTML/TSV builders.
+      const str = (v: unknown) => (v == null ? "" : String(v));
+      return {
+        headers: json.headers.map(str),
+        rows: json.rows.map((row) => row.map(str)),
+      };
     });
     try {
-      // The ClipboardItem is built from promises before any await. Safari only allows
-      // a clipboard write that starts in the click handler.
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          "text/html": data.then(toHtml),
-          "text/plain": data.then(toTsv),
-        }),
-      ]);
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        // The ClipboardItem is built from promises before any await. Safari only
+        // allows a clipboard write that starts in the click handler.
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": data.then(toHtml),
+            "text/plain": data.then(toTsv),
+          }),
+        ]);
+      } else {
+        // Older browsers without ClipboardItem: plain TSV still pastes into Sheets.
+        await navigator.clipboard.writeText(await (await data.then(toTsv)).text());
+      }
       const { rows } = await data;
       toast.success(
         `Copied ${rows.length} applicants. Paste into cell A1 of a Google Sheet.`,
       );
-    } catch {
+    } catch (err) {
+      console.error("Copy for Google Sheets failed:", err);
       toast.error("Could not copy. Use Download CSV instead.");
     } finally {
       setIsCopying(false);
