@@ -15,12 +15,9 @@ export const sponsors: Sponsor[] = [
     logo: { src: "/sponsors/logos/Klaviyo-Logo.svg", alt: "Klaviyo" },
   },
   {
-    name: "Sweeney Merrigan",
-    url: "https://www.sweeneymerrigan.com",
+    name: "WHOOP",
+    url: "https://www.whoop.com",
     tier: "silver",
-    logo: {
-      src: "/sponsors/logos/sweeney-merrigan.svg",
-      alt: "Sweeney Merrigan",
-    },
+    logo: { src: "/sponsors/logos/WHOOP-Logo.svg", alt: "WHOOP" },
   },
 ];
