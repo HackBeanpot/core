@@ -91,7 +91,9 @@ export function ExportButtons() {
         ]);
       } else {
         // Older browsers without ClipboardItem: plain TSV still pastes into Sheets.
-        await navigator.clipboard.writeText(await (await data.then(toTsv)).text());
+        await navigator.clipboard.writeText(
+          await (await data.then(toTsv)).text(),
+        );
       }
       const { rows } = await data;
       toast.success(
