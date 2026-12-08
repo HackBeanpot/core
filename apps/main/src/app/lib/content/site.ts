@@ -4,9 +4,7 @@ const SPONSORSHIP_PACKET_URL =
   "https://drive.google.com/file/d/1aBjnFHtW3LLpWVZT4qtleM1BtFfCx00W/view?usp=sharing";
 
 export const site: Site = {
-  // TODO(content): 2027 application portal URL, once the directors confirm it
-  // (last year's was https://apply.hackbeanpot.com/).
-  applicationUrl: null,
+  applicationUrl: "https://apply.hackbeanpot.com",
   applicationsClosedMessage:
     "Applications for HackBeanpot 2027 will open on December 7th at 6pm EST. Follow us on Instagram @hackbeanpot for updates.",
   // TODO(content): 2027 sponsorship packet URL
