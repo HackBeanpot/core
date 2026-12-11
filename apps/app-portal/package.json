@@ -11,6 +11,7 @@
     "seed": "node --env-file=.env --import tsx scripts/seed.ts",
     "setup-indexes": "node --env-file=.env --import tsx scripts/setup-indexes.ts",
     "archive-applicants": "node --env-file=.env --import tsx scripts/archive-applicants.ts",
+    "backfill-applicant-emails": "node --env-file=.env --import tsx scripts/backfill-applicant-emails.ts",
     "setup-cors": "node --env-file=.env --import tsx scripts/setup-cors.ts",
     "test": "jest"
   },

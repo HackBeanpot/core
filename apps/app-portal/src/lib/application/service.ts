@@ -23,6 +23,7 @@ import type {
  *
  * Document shape:
  *   userId:               string                           — unique per applicant
+ *   email:                string                           — the applicant's sign-in email
  *   applicationResponses: Record<string, string | string[] | null>
  *   applicationStatus:    'in-progress' | 'submitted'
  *   lastSavedAt:          Date
@@ -152,6 +153,7 @@ export async function saveDraft(
   userId: string,
   responses: ApplicationResponses,
   lastSectionId?: string,
+  email?: string,
 ): Promise<ApplicationDraft> {
   await assertRegistrationWindowOpen();
   const db = await getDb();
@@ -166,8 +168,16 @@ export async function saveDraft(
   if (existing?.applicationStatus === "submitted") {
     // Still remember which section they're on, so a reload while editing a submitted
     // application doesn't bounce them back to the first page.
-    if (lastSectionId) {
-      await collection.updateOne({ userId }, { $set: { lastSectionId } });
+    if (lastSectionId || email) {
+      await collection.updateOne(
+        { userId },
+        {
+          $set: {
+            ...(lastSectionId ? { lastSectionId } : {}),
+            ...(email ? { email } : {}),
+          },
+        },
+      );
     }
     return {
       responses: existing.applicationResponses as ApplicationResponses,
@@ -187,6 +197,7 @@ export async function saveDraft(
         applicationResponses: responses,
         lastSavedAt: now,
         ...(lastSectionId ? { lastSectionId } : {}),
+        ...(email ? { email } : {}),
       },
       // $setOnInsert never overwrites an existing applicationStatus, which prevents a draft save from downgrading a submitted application.
       $setOnInsert: {
@@ -208,6 +219,7 @@ export async function saveDraft(
 export async function submit(
   userId: string,
   responses: ApplicationResponses,
+  email?: string,
 ): Promise<ApplicationSubmission> {
   await assertRegistrationWindowOpen();
 
@@ -242,6 +254,7 @@ export async function submit(
         applicationStatus: "submitted",
         appSubmissionTime: now,
         lastSavedAt: now,
+        ...(email ? { email } : {}),
       },
       $setOnInsert: { userId },
     },
