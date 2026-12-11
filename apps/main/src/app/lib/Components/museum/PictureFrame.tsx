@@ -144,6 +144,8 @@ type PictureFrameContent =
       /** next/image `sizes`; frames top out at 500px wide. */
       sizes?: string;
       priority?: boolean;
+      /** next/image `loading`; lazy unless `priority`. */
+      loading?: "lazy" | "eager";
       children?: never;
     }
   | {
@@ -153,6 +155,7 @@ type PictureFrameContent =
       alt?: never;
       sizes?: never;
       priority?: never;
+      loading?: never;
     };
 
 export type PictureFrameProps = PictureFrameContent & {
@@ -214,6 +217,7 @@ const PictureFrame = ({
         fill
         sizes={content.sizes ?? "500px"}
         priority={content.priority}
+        loading={content.loading}
         className="object-cover"
       />
     ) : (

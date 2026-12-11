@@ -1,18 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { teamAssets } from "../../../../../public/team/positions";
 import { team, teamSection } from "../../../lib/content";
 import type { TeamMember } from "../../../lib/content/types";
-import {
-  CarouselArrow,
-  useHorizontalGallery,
-} from "../../../lib/Components/museum";
+import { CarouselArrow } from "../../../lib/Components/museum";
 import PictureFrame from "../../../lib/Components/museum/PictureFrame";
 import type { PictureFrameVariant } from "../../../lib/Components/museum/PictureFrame";
 import { u } from "../../../lib/scroll/units";
 import { SceneFrame } from "../SceneFrame";
+import { useInfiniteStrip } from "./useInfiniteStrip";
 
 type Artboard = "lg" | "md";
 
@@ -67,6 +71,12 @@ const LAYOUT = {
 const AB_WIDTH: Record<Artboard, number> = { lg: 1512, md: 1000 };
 const AB_HEIGHT = 982;
 const ARROW = { size: 74, inset: 40 };
+/**
+ * The strip repeats the (shuffled) members this many times so it can loop
+ * (see `useInfiniteStrip`). Copy `REAL_COPY` is the one screen readers get.
+ */
+const STRIP_COPIES = 4;
+const REAL_COPY = 1;
 
 // The strip and arrows hang off the viewport edges, not the artboard's: on a
 // screen wider than the artboard's ratio the artboard is centered with empty
@@ -86,21 +96,73 @@ const shuffle = <T,>(items: readonly T[]): T[] => {
   return out;
 };
 
+/** Members alternate rows: 0, 2, 4… on top, 1, 3, 5… below. */
+const toRows = <T,>(items: readonly T[]): [T[], T[]] => [
+  items.filter((_, i) => i % 2 === 0),
+  items.filter((_, i) => i % 2 === 1),
+];
+
+/** Neighbors in a looping row (its last item sits before its first) from one department. */
+const clashes = (members: readonly TeamMember[]) =>
+  toRows(members).reduce(
+    (sum, row) =>
+      sum +
+      row.filter(
+        (m, i) =>
+          row.length > 1 &&
+          m.department === row[(i + row.length - 1) % row.length]!.department,
+      ).length,
+    0,
+  );
+
 /**
  * Random order where, as in Figma, neighbors in a row (two apart, since items
  * alternate rows) are from different departments and so get different frames.
  * Picks randomly among the members that fit, falling back to any member when
- * none does (e.g. the last few are all one department).
+ * none does (e.g. the last few are all one department). The rows loop, so a
+ * row's last and first members are neighbors too: of a few tries, keep the
+ * one with the fewest clashes.
  */
 const shuffleMembers = (members: readonly TeamMember[]): TeamMember[] => {
-  const pool = shuffle(members);
-  const out: TeamMember[] = [];
-  while (pool.length) {
-    const neighbor = out[out.length - 2]?.department;
-    const fits = pool.findIndex((m) => m.department !== neighbor);
-    out.push(...pool.splice(Math.max(fits, 0), 1));
+  let best: { order: TeamMember[]; clashes: number } | undefined;
+  for (let attempt = 0; attempt < 20 && best?.clashes !== 0; attempt++) {
+    const pool = shuffle(members);
+    const order: TeamMember[] = [];
+    while (pool.length) {
+      const neighbor = order[order.length - 2]?.department;
+      const fits = pool.findIndex((m) => m.department !== neighbor);
+      order.push(...pool.splice(Math.max(fits, 0), 1));
+    }
+    const count = clashes(order);
+    if (!best || count < best.clashes) best = { order, clashes: count };
   }
-  return out;
+  return best?.order ?? [...members];
+};
+
+/** A member's card width in artboard px: its frame, or the label if wider. */
+const cardWidth = (member: TeamMember, scale: number) =>
+  Math.max(FRAME_WIDTH[member.frame] * scale, LABEL.minWidth);
+
+/**
+ * Both rows loop with the same period (one copy's width), or they'd drift
+ * apart: the shorter row's gaps open up to match the longer one. Returns the
+ * period and each row's gap, in artboard px.
+ */
+const loopLayout = (
+  rows: readonly (readonly TeamMember[])[],
+  itemGap: readonly number[],
+  scale: number,
+) => {
+  const cards = rows.map((row) =>
+    row.reduce((sum, m) => sum + cardWidth(m, scale), 0),
+  );
+  const period = Math.max(
+    ...rows.map((row, r) => cards[r]! + row.length * itemGap[r]!),
+  );
+  const gaps = rows.map((row, r) =>
+    row.length ? (period - cards[r]!) / row.length : itemGap[r]!,
+  );
+  return { period, gaps };
 };
 
 /**
@@ -130,20 +192,27 @@ const useArtboard = (ref: React.RefObject<HTMLElement | null>): Artboard => {
 function TeamMemberCard({
   member,
   index,
+  copy,
   scale,
 }: {
   member: TeamMember;
   index: number;
+  /** Which repeat of the strip this card is in (see `STRIP_COPIES`). */
+  copy: number;
   scale: number;
 }) {
   const frameWidth = FRAME_WIDTH[member.frame] * scale;
+  const real = copy === REAL_COPY;
 
   return (
     <li
-      data-anim={`team-member-${index}`}
+      data-anim={real ? `team-member-${index}` : undefined}
+      // Marks where each copy starts, to measure the loop's period.
+      data-copy-start={index < 2 ? copy : undefined}
+      aria-hidden={real ? undefined : true}
       className="flex shrink-0 flex-col items-center text-center"
       style={{
-        width: u(Math.max(frameWidth, LABEL.minWidth)),
+        width: u(cardWidth(member, scale)),
         gap: u(LABEL.gap),
       }}
     >
@@ -152,9 +221,11 @@ function TeamMemberCard({
         width={u(frameWidth)}
         src={member.photo.src}
         alt={member.photo.alt}
-        // next/image is lazy by default, so only the members on (or next to)
-        // the first visible page load until the strip scrolls.
         sizes="330px"
+        // Eager: a wrap (see useInfiniteStrip) can jump to any copy, whose
+        // photos must already be there. Copies share URLs, so each photo
+        // still downloads once.
+        loading="eager"
       />
       <div className="flex w-full flex-col" style={{ gap: u(LABEL.lineGap) }}>
         <p
@@ -182,23 +253,39 @@ function TeamContent({
   artboard: Artboard;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const layout = LAYOUT[artboard];
-  const { canPrev, canNext, prev, next, update } =
-    useHorizontalGallery(trackRef);
 
   // Random order on every visit. The first render keeps the content order so
   // the server and client markup match; the shuffle runs after hydration.
   const [members, setMembers] = useState<TeamMember[]>(team);
   useEffect(() => setMembers(shuffleMembers(team)), []);
-  // Row widths change with the shuffle and the artboard, so recheck the ends.
-  useEffect(update, [members, artboard, update]);
 
-  // Members alternate rows: 0, 2, 4… on top, 1, 3, 5… below.
-  const rows = [0, 1].map((row) =>
-    members
-      .map((member, index) => ({ member, index }))
-      .filter(({ index }) => index % 2 === row),
+  const rows = toRows(members.map((member, index) => ({ member, index })));
+  const { period, gaps } = useMemo(
+    () => loopLayout(toRows(members), layout.itemGap, layout.frameScale),
+    [members, layout],
   );
+
+  // The period in px: from the first copy's first card to the second's.
+  const measurePeriod = useCallback(() => {
+    const starts = contentRef.current?.querySelectorAll<HTMLElement>(
+      '[data-copy-start="0"], [data-copy-start="1"]',
+    );
+    if (!starts || starts.length < 4) return 0;
+    // Row 0's cards come first in the DOM: [copy 0, copy 1] starts are 0 and 1.
+    const [a, b] = [starts[0]!, starts[1]!].map(
+      (el) => el.getBoundingClientRect().left,
+    );
+    return b! - a!;
+  }, []);
+  const { prev, next } = useInfiniteStrip({
+    trackRef,
+    contentRef,
+    measurePeriod,
+    periodUnits: period,
+    layoutKey: `${artboard}:${members.map((m) => m.name).join()}`,
+  });
 
   return (
     <div ref={artboardRef} className="absolute inset-0">
@@ -225,6 +312,7 @@ function TeamContent({
           className="overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] focus:outline-none [&::-webkit-scrollbar]:hidden"
         >
           <div
+            ref={contentRef}
             className="flex w-max flex-col"
             style={{ gap: u(layout.rowGap) }}
           >
@@ -235,19 +323,21 @@ function TeamContent({
                 className="flex items-center"
                 style={{
                   height: u(layout.rowHeight),
-                  gap: u(layout.itemGap[row]),
+                  gap: u(gaps[row]!),
                   paddingLeft: u(layout.rowStart[row]),
-                  paddingRight: u(layout.rowStart[row]),
                 }}
               >
-                {items.map(({ member, index }) => (
-                  <TeamMemberCard
-                    key={member.photo.src}
-                    member={member}
-                    index={index}
-                    scale={layout.frameScale}
-                  />
-                ))}
+                {Array.from({ length: STRIP_COPIES }, (_, copy) =>
+                  items.map(({ member, index }) => (
+                    <TeamMemberCard
+                      key={`${copy}:${member.photo.src}`}
+                      member={member}
+                      index={index}
+                      copy={copy}
+                      scale={layout.frameScale}
+                    />
+                  )),
+                )}
               </ul>
             ))}
           </div>
@@ -274,7 +364,6 @@ function TeamContent({
                 ? "Previous team members"
                 : "Next team members"
             }
-            disabled={direction === "left" ? !canPrev : !canNext}
             onClick={direction === "left" ? prev : next}
             // The primitive is 48px; Figma's team arrows are 74 with a 49 icon.
             className="!h-full !w-full [&>svg]:!h-[66%] [&>svg]:!w-[66%]"
@@ -338,10 +427,11 @@ function TeamBackground({ artboard }: { artboard: Artboard }) {
 /**
  * Meet the Team, final resting state (MS-209). LG `5597:20455`, MD `5690:3059`.
  *
- * One continuous strip in random order: members alternate between two rows,
- * and each department keeps its own frame (`departmentFrames` in
+ * One endless strip in random order, drifting slowly left
+ * (`useInfiniteStrip`): members alternate between two rows, and each
+ * department keeps its own frame (`departmentFrames` in
  * `lib/content/team.ts`). The arrows page by one viewport; trackpad and touch
- * scroll the strip natively.
+ * scroll the strip natively, and the drift pauses while they do.
  *
  * Hooks: `team-title`, `team-strip` (wrapper around the scroll track),
  * `team-row-{0,1}`, `team-member-{i}`, `team-arrows`, `team-floor`,
