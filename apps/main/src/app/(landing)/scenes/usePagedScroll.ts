@@ -42,6 +42,16 @@ const SETTLE_IDLE_MS = 160;
 const GESTURE_GAP_MS = 200;
 const GESTURE_RISE = 1.5;
 const GESTURE_RISE_PX = 4;
+/**
+ * A wheel gesture's axis is decided once, from its first `AXIS_DECIDE_PX` of
+ * movement, and holds until a `GESTURE_GAP_MS` pause (as browsers latch a
+ * scroll to one axis). Per event, a sideways trackpad swipe isn't sideways:
+ * its first events and its momentum's last ones are often mostly vertical
+ * jitter, which would turn a page. Vertical needs `AXIS_Y_BIAS` times the
+ * sideways movement: a swipe that is only a bit off sideways stays sideways.
+ */
+const AXIS_DECIDE_PX = 24;
+const AXIS_Y_BIAS = 1.5;
 
 /** Keys that turn a page, and which way. Shift+Space goes up. */
 const PAGE_KEYS: Record<string, 1 | -1> = {
@@ -92,6 +102,41 @@ function lenisPrevented(node: EventTarget) {
  * Tracks whether wheel input is still the gesture (or its momentum) that
  * turned the last page. See `GESTURE_GAP_MS`.
  */
+type Axis = "x" | "y";
+
+/** Latches each wheel gesture to one axis. See `AXIS_DECIDE_PX`. */
+function createAxisLatch() {
+  let axis: Axis | null = null;
+  let sumX = 0;
+  let sumY = 0;
+  let netY = 0;
+  let lastWheel = -Infinity;
+  return {
+    /** The gesture's axis, or `null` while it's still too small to tell. */
+    update(timeStamp: number, deltaX: number, deltaY: number) {
+      if (timeStamp - lastWheel > GESTURE_GAP_MS) {
+        axis = null;
+        sumX = sumY = netY = 0;
+      }
+      lastWheel = timeStamp;
+      if (axis) return axis;
+      sumX += Math.abs(deltaX);
+      sumY += Math.abs(deltaY);
+      netY += deltaY;
+      if (sumX + sumY < AXIS_DECIDE_PX) return null;
+      axis = sumY > sumX * AXIS_Y_BIAS ? "y" : "x";
+      return axis;
+    },
+    /**
+     * For a gesture that ended too small to latch: its vertical movement
+     * (signed px) if it leaned vertical, else 0.
+     */
+    smallVertical() {
+      return axis === null && sumY > sumX * AXIS_Y_BIAS ? netY : 0;
+    },
+  };
+}
+
 function createGestureTracker() {
   let spent = false;
   let spentMin = Infinity;
@@ -172,6 +217,7 @@ export function usePagedScroll(
         : rs.findLast((r) => r.px < px - REST_SLACK_PX);
 
     const gesture = createGestureTracker();
+    const axisLatch = createAxisLatch();
     let paging = false;
     /**
      * Whether a page turn is still running. Lenis replaces a running glide
@@ -204,6 +250,7 @@ export function usePagedScroll(
       // Opted out of smooth scrolling (e.g. a scrollable panel): Lenis'
       // own checks, which this hook runs before, leave it alone.
       if (event.composedPath().some(lenisPrevented)) return true;
+      const axis = axisLatch.update(event.timeStamp, deltaX, deltaY);
       const swallow = () => {
         if (event.cancelable) event.preventDefault();
         return false;
@@ -213,12 +260,16 @@ export function usePagedScroll(
       // Where the scroll is heading (mid-coast, ahead of where it is).
       const px = lenis.targetScroll;
 
-      // A sideways swipe (e.g. on Team's strip) carries a little vertical
-      // jitter, which must not turn a page. In the run, it only scrolls the
-      // horizontal scroller under it, if any.
-      if (Math.abs(deltaX) >= Math.abs(deltaY)) {
+      // Only a vertical gesture turns a page. In the run, a sideways one
+      // (e.g. on Team's strip) only scrolls the horizontal scroller under
+      // it, if any, and one too small to tell yet does nothing.
+      if (axis !== "y" || deltaY === 0) {
         if (!isPaging() && !inRun(rs, px)) return true;
-        const scroller = horizontalScroller(event);
+        if (axis === null) {
+          clearTimeout(smallTimer);
+          smallTimer = setTimeout(onSmallGesture, GESTURE_GAP_MS + 1);
+        }
+        const scroller = axis === "x" && horizontalScroller(event);
         // Lenis' delta, normalised from lines or pages to px.
         if (scroller) scroller.scrollLeft += deltaX;
         return swallow();
@@ -254,6 +305,19 @@ export function usePagedScroll(
       if (!next) return true;
       pageTo(rs, next);
       return swallow();
+    };
+
+    // A gesture that ends before it latches an axis (a tiny nudge): if it
+    // leaned vertical, it still turns the page, or scrolls on out of the run.
+    let smallTimer: ReturnType<typeof setTimeout> | undefined;
+    const onSmallGesture = () => {
+      const deltaY = axisLatch.smallVertical();
+      const rs = runRests();
+      const px = lenis.targetScroll;
+      if (!deltaY || isPaging() || !rs || !onRest(rs, px)) return;
+      const next = restFrom(rs, px, deltaY > 0 ? 1 : -1);
+      if (next) pageTo(rs, next);
+      else lenis.scrollTo(px + deltaY);
     };
 
     const onKey = (event: KeyboardEvent) => {
@@ -295,6 +359,7 @@ export function usePagedScroll(
     const offScroll = lenis.on("scroll", onScroll);
     return () => {
       clearTimeout(settleTimer);
+      clearTimeout(smallTimer);
       lenis.options.virtualScroll = prevHook;
       window.removeEventListener("keydown", onKey);
       offScroll();
