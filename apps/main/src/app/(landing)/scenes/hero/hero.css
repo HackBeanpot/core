@@ -653,9 +653,9 @@
  * The intro shrinks it once the camera settles.
  */
 [data-scene="hero"] .fg-clip {
-  --clip-x: -535;
+  --clip-x: -560;
   --clip-y: -437;
-  --clip-w: 2632;
+  --clip-w: 2657;
   --clip-h: 1724;
   position: absolute;
   left: calc(var(--clip-x) * var(--hu));
