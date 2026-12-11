@@ -36,23 +36,32 @@ async function parseJsonBody(req: NextRequest): Promise<unknown> {
   }
 }
 
-async function getSessionUserId(): Promise<string | null> {
+// The sign-in email is stored on the applicant record (top-level `email`) on every
+// save, since the admin list, search and CSV export read it from there.
+async function getSessionUser(): Promise<{
+  id: string;
+  email: string | undefined;
+} | null> {
   try {
-    const user = await requireUser();
-    return (user as { id?: string }).id ?? null;
+    const user = (await requireUser()) as {
+      id?: string;
+      email?: string | null;
+    };
+    if (!user.id) return null;
+    return { id: user.id, email: user.email ?? undefined };
   } catch {
     return null;
   }
 }
 
 export async function GET() {
-  const userId = await getSessionUserId();
-  if (!userId) {
+  const user = await getSessionUser();
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const state = await getRegistrationState(userId);
-  const draft = await getDraft(userId);
+  const state = await getRegistrationState(user.id);
+  const draft = await getDraft(user.id);
   if (draft) {
     return NextResponse.json({
       ...state,
@@ -65,8 +74,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const userId = await getSessionUserId();
-  if (!userId) {
+  const user = await getSessionUser();
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -81,9 +90,10 @@ export async function POST(req: NextRequest) {
     }
 
     const draft = await saveDraft(
-      userId,
+      user.id,
       parsedBody.data.responses as ApplicationResponses,
       parsedBody.data.lastSectionId,
+      user.email,
     );
     return NextResponse.json({ ok: true, savedAt: draft.updatedAt });
   } catch (err) {
@@ -101,8 +111,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const userId = await getSessionUserId();
-  if (!userId) {
+  const user = await getSessionUser();
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -110,7 +120,7 @@ export async function PUT(req: NextRequest) {
     const body = (await parseJsonBody(req)) as {
       responses: ApplicationResponses;
     };
-    const result = await submit(userId, body.responses);
+    const result = await submit(user.id, body.responses, user.email);
     return NextResponse.json({ ok: true, submittedAt: result.submittedAt });
   } catch (err) {
     if (err instanceof SyntaxError) {
