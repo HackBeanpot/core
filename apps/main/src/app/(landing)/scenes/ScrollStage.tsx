@@ -15,6 +15,7 @@ import { MOTION_SPEC } from "./motionSpec";
 import { SCENES, type SceneEntry } from "./registry";
 import { SceneSlot } from "./SceneSlot";
 import type { SceneId } from "./types";
+import { HeaderFade } from "./HeaderFade";
 import { usePagedScroll, type RestPoint } from "./usePagedScroll";
 
 /** Share of a scene's `scrollLength` spent on its `enter`. */
@@ -554,6 +555,7 @@ function Stage({
   return (
     <StageContext.Provider value={value}>
       {markup}
+      <HeaderFade restPoints={restPoints} />
       {children}
     </StageContext.Provider>
   );
