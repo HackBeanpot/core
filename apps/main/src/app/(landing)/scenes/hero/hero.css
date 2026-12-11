@@ -236,13 +236,25 @@
   will-change: transform;
 }
 
+/*
+ * The strap extends the badge's own top strip (x 18-373 of its 392.79
+ * viewBox, scaled to the badge's width) up to the moon. It runs 4 rig px
+ * down behind the badge, which draws over it, so the two always overlap:
+ * the badge art sits a little below its box (contain fit), and two
+ * anti-aliased edges that only meet leave a hairline seam. Square bottom
+ * corners for the same reason.
+ * It also starts --strap-rise rig px above the banner, behind the moon: the
+ * drop's back.out overshoot lowers the banner ~16 rig px, and without the
+ * extra length the strap's top corners slip out below the moon's curve.
+ */
 [data-scene="hero"] .mlh-banner__strap {
+  --strap-rise: 24;
   position: absolute;
-  top: 0;
-  left: calc(3.51 * var(--mu));
-  width: calc(74.02 * var(--mu));
-  height: calc(22.47 * var(--mu));
-  border-radius: calc(3 * var(--mu));
+  top: calc(-1 * var(--strap-rise) * var(--mu));
+  left: calc(3.73 * var(--mu));
+  width: calc(73.63 * var(--mu));
+  height: calc((var(--strap-rise) + 21.77 + 4) * var(--mu));
+  border-radius: calc(3 * var(--mu)) calc(3 * var(--mu)) 0 0;
   background: #f7f7f7;
 }
 
@@ -537,9 +549,9 @@
   }
 
   [data-scene="hero"] .mlh-banner__strap {
-    left: calc(2.95 * var(--mu));
-    width: calc(65.2 * var(--mu));
-    height: calc(36.3 * var(--mu));
+    left: calc(3.26 * var(--mu));
+    width: calc(64.26 * var(--mu));
+    height: calc((var(--strap-rise) + 36.3 + 4) * var(--mu));
   }
 
   [data-scene="hero"] .mlh-banner__badge {
@@ -586,9 +598,9 @@
 }
 
 [data-artboard="1000"] [data-scene="hero"] .mlh-banner__strap {
-  left: calc(2.95 * var(--mu));
-  width: calc(65.2 * var(--mu));
-  height: calc(36.3 * var(--mu));
+  left: calc(3.26 * var(--mu));
+  width: calc(64.26 * var(--mu));
+  height: calc((var(--strap-rise) + 36.3 + 4) * var(--mu));
 }
 
 [data-artboard="1000"] [data-scene="hero"] .mlh-banner__badge {
