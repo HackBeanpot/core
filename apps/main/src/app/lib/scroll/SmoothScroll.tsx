@@ -39,7 +39,9 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
     const start = () => {
       if (instance) return;
-      const next = new Lenis({ autoRaf: false });
+      // `lerp` above Lenis' 0.1 default: the page follows input more closely,
+      // so scrolling feels lighter.
+      const next = new Lenis({ autoRaf: false, lerp: 0.15 });
       next.on("scroll", ScrollTrigger.update);
       tick = (time: number) => next.raf(time * 1000);
       gsap.ticker.add(tick);

@@ -15,6 +15,7 @@ SM (<640px) is **static**: none of this runs there.
 | `placeholder/`                                       | a test scene (grid + box) that proves the stack works                                                                     | the harness and the proof of concept; MS-201 copies it for its 9 placeholders |
 | `../../lib/scroll/units.ts` + `--u` in `globals.css` | artboard units: `u(163)` means "163 Figma px, scaled to this viewport"                                                    | every scene's layout                                                          |
 | `../../lib/scroll/SmoothScroll.tsx`                  | Lenis smooth scroll on the GSAP ticker, plus `useLenis()`                                                                 | the orchestrator, the footer's Back to top, `scrollToScene`                   |
+| `usePagedScroll.ts`                                  | pages hero → Team one scene per wheel gesture or key (fullPage.js-style); page timings and gesture tuning live here       | `ScrollStage`, which passes it each scene's resting point                     |
 | `../../dev/scenes/`                                  | dev harness (`/dev/scenes`), `sceneMap.ts`, proof of concept (`/dev/scenes/poc`). Returns 404 in production               | every scene and animation ticket, for building and PR screenshots             |
 
 ## How a scene goes from static to animated
