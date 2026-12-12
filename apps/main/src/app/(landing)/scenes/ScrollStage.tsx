@@ -128,6 +128,7 @@ export interface ScrollToSceneOptions {
 interface StageContextValue {
   activeScene: SceneId;
   scrollToScene: (id: SceneId, opts?: ScrollToSceneOptions) => void;
+  restPoints: () => RestPoint[] | null;
 }
 
 const StageContext = createContext<StageContextValue | null>(null);
@@ -136,6 +137,15 @@ const StageContext = createContext<StageContextValue | null>(null);
 export function useActiveScene(): SceneId {
   return useContext(StageContext)?.activeScene ?? "hero";
 }
+
+/**
+ * Every scene's resting point in scroll px (see `usePagedScroll`), or `null`
+ * before the stage is laid out, on SM, or outside a `ScrollStage`. Stable.
+ */
+export function useRestPoints(): () => RestPoint[] | null {
+  return useContext(StageContext)?.restPoints ?? noRestPoints;
+}
+const noRestPoints = () => null;
 
 /**
  * `scrollToScene(id, { immediate })` scrolls to a scene's resting point (its
@@ -548,8 +558,8 @@ function Stage({
   }, [scenes, layout]);
 
   const value = useMemo(
-    () => ({ activeScene, scrollToScene }),
-    [activeScene, scrollToScene],
+    () => ({ activeScene, scrollToScene, restPoints }),
+    [activeScene, scrollToScene, restPoints],
   );
 
   return (

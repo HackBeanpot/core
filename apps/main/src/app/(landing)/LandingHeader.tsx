@@ -3,7 +3,7 @@
 import React, { useSyncExternalStore } from "react";
 import { Header } from "../lib/Components";
 import { heroNav } from "./scenes/hero/hero.animation";
-import { useActiveScene } from "./scenes/ScrollStage";
+import { useActiveScene, useRestPoints } from "./scenes/ScrollStage";
 
 const WIDE = "(min-width: 640px)";
 const subscribe = (onChange: () => void) => {
@@ -23,6 +23,7 @@ const subscribe = (onChange: () => void) => {
  */
 export function LandingHeader() {
   const activeScene = useActiveScene();
+  const restPoints = useRestPoints();
   const wide = useSyncExternalStore(
     subscribe,
     () => window.matchMedia(WIDE).matches,
@@ -36,6 +37,7 @@ export function LandingHeader() {
   return (
     <Header
       activeSection={activeScene}
+      restPoints={restPoints}
       visible={!wide || activeScene !== "hero" || heroShown}
       smLogo={false}
     />

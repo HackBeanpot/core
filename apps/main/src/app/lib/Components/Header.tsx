@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import clsx from "clsx";
 import type { SceneId } from "../../(landing)/scenes/types";
+import type { RestPoint } from "../../(landing)/scenes/usePagedScroll";
 import { site } from "../content/site";
 import { Button } from "./museum";
 import MobileMenu from "./MobileMenu";
@@ -36,36 +37,122 @@ const HeaderButtons = () => (
 );
 
 // Figma "Tab" (5346:5992): the underline is a hand-drawn stroke sitting 3px
-// above the bottom of the tab.
-const Tab = ({ label, id, active }: HeaderTab & { active: boolean }) => (
+// above the bottom of the tab. With `sliding`, the active underline is the
+// nav's shared `ScrollUnderline` instead of the tab's own.
+const Tab = ({
+  label,
+  id,
+  active,
+  sliding,
+}: HeaderTab & { active: boolean; sliding: boolean }) => (
   <a
     href={`#${id}`}
     aria-current={active ? "true" : undefined}
     className="group flex flex-col items-center justify-center gap-1 rounded-sm pt-1 font-gothic text-xl uppercase leading-normal whitespace-nowrap text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
   >
     {label}
-    <span aria-hidden className="relative h-0 w-full">
-      <Image
-        src={
-          active
-            ? "/header/tab-underline.svg"
-            : "/header/tab-underline-hover.svg"
-        }
-        alt=""
-        width={34}
-        height={3}
-        className={clsx(
-          "absolute inset-x-0 -top-[3px] h-[3px] w-full max-w-none transition-opacity",
-          active ? "opacity-100" : "opacity-0 group-hover:opacity-100",
-        )}
-      />
+    <span aria-hidden data-tab={id} className="relative h-0 w-full">
+      {!(active && sliding) && (
+        <Image
+          src={
+            active
+              ? "/header/tab-underline.svg"
+              : "/header/tab-underline-hover.svg"
+          }
+          alt=""
+          width={34}
+          height={3}
+          className={clsx(
+            "absolute inset-x-0 -top-[3px] h-[3px] w-full max-w-none transition-opacity",
+            active ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+          )}
+        />
+      )}
     </span>
   </a>
 );
 
+/**
+ * Moves one underline across the tabs in step with the scroll: between two
+ * scenes' resting points, it sits the same fraction of the way between their
+ * tabs (position and width). Before the first tabbed scene (the hero) it
+ * holds on the first tab; past the last (FAQ), on the last. Writes styles
+ * directly, so scrolling doesn't re-render the header.
+ */
+function useScrollUnderline(
+  nav: React.RefObject<HTMLElement>,
+  bar: React.RefObject<HTMLElement>,
+  restPoints: (() => RestPoint[] | null) | undefined,
+) {
+  useEffect(() => {
+    const navEl = nav.current;
+    const barEl = bar.current;
+    if (!restPoints || !navEl || !barEl) return;
+
+    /** Each tab's underline slot, relative to the nav. */
+    let slots: { id: string; left: number; top: number; width: number }[] = [];
+    const measure = () => {
+      slots = Array.from(
+        navEl.querySelectorAll<HTMLElement>("[data-tab]"),
+        (el) => ({
+          id: el.dataset.tab!,
+          left: el.offsetLeft,
+          top: el.offsetTop,
+          width: el.offsetWidth,
+        }),
+      );
+    };
+
+    const update = () => {
+      const stops =
+        restPoints()?.flatMap((rest) => {
+          const slot = slots.find((s) => s.id === rest.id);
+          return slot ? [{ px: rest.px, ...slot }] : [];
+        }) ?? [];
+      if (!stops.length) {
+        barEl.style.visibility = "hidden";
+        return;
+      }
+      const y = window.scrollY;
+      // The first stop below the scroll; the underline is between it and
+      // the one before. Clamped to the first and last tabs.
+      const next = stops.findIndex((s) => s.px > y);
+      const a = stops[next === -1 ? stops.length - 1 : Math.max(0, next - 1)]!;
+      const b = next > 0 ? stops[next]! : a;
+      const t = b.px > a.px ? (y - a.px) / (b.px - a.px) : 0;
+      const lerp = (p: number, q: number) => p + (q - p) * t;
+      barEl.style.visibility = "visible";
+      barEl.style.top = `${a.top - 3}px`;
+      barEl.style.width = `${lerp(a.width, b.width)}px`;
+      barEl.style.transform = `translateX(${lerp(a.left, b.left)}px)`;
+    };
+
+    // Tab widths shift with the nav's gap breakpoint and when fonts load.
+    const observer = new ResizeObserver(() => {
+      measure();
+      update();
+    });
+    observer.observe(navEl);
+    measure();
+    update();
+    // Lenis scrolls the window itself, so its scroll events arrive here too.
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+    };
+  }, [nav, bar, restPoints]);
+}
+
 type HeaderProps = {
   /** Tab to underline and mark `aria-current`. */
   activeSection?: SceneId;
+  /**
+   * The scroll stage's resting points (`useRestPoints()`). When given, the LG
+   * underline slides between tabs with the scroll instead of jumping to the
+   * active one.
+   */
+  restPoints?: () => RestPoint[] | null;
   /**
    * `false` fades the header out (opacity + translateY, 300ms) and disables
    * pointer events. The hero sets this; MS-401 wires it to scroll.
@@ -113,12 +200,17 @@ const HEADER_HEIGHT = 80;
 
 const Header = ({
   activeSection,
+  restPoints,
   visible = true,
   smLogo = true,
 }: HeaderProps) => {
   const [isMenuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const underlineRef = useRef<HTMLImageElement>(null);
+  const sliding = Boolean(restPoints);
+  useScrollUnderline(navRef, underlineRef, restPoints);
 
   // inert keeps the hidden header's links out of the tab order. Set it on the
   // DOM node because React 18 doesn't know the attribute.
@@ -178,12 +270,34 @@ const Header = ({
         </a>
 
         <nav
+          ref={navRef}
           aria-label="Sections"
-          className="hidden items-center justify-end gap-9 [@media(max-width:1399px)]:gap-6 xl:flex"
+          className="relative hidden items-center justify-end gap-9 [@media(max-width:1399px)]:gap-6 xl:flex"
         >
           {headerTabs.map((tab) => (
-            <Tab key={tab.id} {...tab} active={activeSection === tab.id} />
+            <Tab
+              key={tab.id}
+              {...tab}
+              active={activeSection === tab.id}
+              sliding={sliding}
+            />
           ))}
+          {sliding && (
+            // Placed by `useScrollUnderline`; hidden until it measures.
+            <Image
+              ref={underlineRef}
+              src="/header/tab-underline.svg"
+              alt=""
+              aria-hidden
+              width={34}
+              height={3}
+              className={clsx(
+                "pointer-events-none invisible absolute left-0 top-0 h-[3px] max-w-none",
+                // No tab is active on the hero.
+                !headerTabs.some((t) => t.id === activeSection) && "opacity-0",
+              )}
+            />
+          )}
           <HeaderButtons />
         </nav>
 
