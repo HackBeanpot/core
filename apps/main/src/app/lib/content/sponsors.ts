@@ -9,6 +9,12 @@ export const sponsorsSection: SponsorsSection = {
 
 export const sponsors: Sponsor[] = [
   {
+    name: "Notability",
+    url: "https://notability.com",
+    tier: "gold",
+    logo: { src: "/sponsors/logos/nb-logo-full.svg", alt: "Notability" },
+  },
+  {
     name: "Klaviyo",
     url: "https://www.klaviyo.com",
     tier: "gold",
@@ -17,7 +23,16 @@ export const sponsors: Sponsor[] = [
   {
     name: "WHOOP",
     url: "https://www.whoop.com",
-    tier: "silver",
+    tier: "gold",
     logo: { src: "/sponsors/logos/WHOOP-Logo.svg", alt: "WHOOP" },
+  },
+  {
+    name: "Sweeney Merrigan",
+    url: "https://www.sweeneymerrigan.com",
+    tier: "silver",
+    logo: {
+      src: "/sponsors/logos/sweeney-merrigan.svg",
+      alt: "Sweeney Merrigan",
+    },
   },
 ];
